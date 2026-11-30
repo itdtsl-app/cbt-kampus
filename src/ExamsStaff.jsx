@@ -17,7 +17,10 @@ const DEFAULTS = {
   show_score: false, show_discussion: false, status: 'DRAFT', class_ids: [],
 }
 
-export default function ExamsStaff({ profile }) {
+const MODE_TITLE = { monitor: 'Monitoring Ujian', results: 'Laporan Hasil Ujian', essay: 'Nilai Jawaban', analysis: 'Analisis Butir Soal' }
+const MODE_BTN = { monitor: 'Pantau', results: 'Buka laporan', essay: 'Nilai jawaban', analysis: 'Buka analisis' }
+
+export default function ExamsStaff({ profile, mode }) {
   const canEdit = profile.role !== 'PROKTOR'
   const [exams, setExams] = useState([])
   const [courses, setCourses] = useState([])
@@ -112,7 +115,8 @@ export default function ExamsStaff({ profile }) {
   const f = form
   return (
     <div>
-      <div className="bar"><h2>Ujian</h2>{canEdit && <button onClick={() => setForm({ ...DEFAULTS, start_at: toLocalInput(new Date()), end_at: toLocalInput(new Date(Date.now() + 3600e3)) })}>+ Jadwalkan Ujian</button>}</div>
+      <div className="bar"><h2>{MODE_TITLE[mode] || 'Manajemen Ujian'}</h2>{canEdit && !mode && <button onClick={() => setForm({ ...DEFAULTS, start_at: toLocalInput(new Date()), end_at: toLocalInput(new Date(Date.now() + 3600e3)) })}>+ Jadwalkan Ujian</button>}</div>
+      {mode && <p className="muted">Pilih ujian untuk membuka halaman ini.</p>}
       {err && !f && <p className="error">{err}</p>}
       {notice && !f && <p className="warn" style={{ margin: '0 0 12px' }}>{notice}</p>}
       <div className="scroll"><table>
@@ -123,14 +127,14 @@ export default function ExamsStaff({ profile }) {
               <td><b>{e.title}</b><br /><small>{e.kind}{e.access_token ? ` · token ${e.access_token}` : ''}</small></td>
               <td>{e.courses?.name}</td><td>{fmt(e.start_at)}<br />s/d {fmt(e.end_at)}</td><td>{e.duration_minutes} mnt</td>
               <td><span className={`badge ${e.status}`}>{e.status}</span></td>
-              <td className="actions">
+              <td className="actions">{mode ? <button onClick={() => setView({ type: mode, exam: e })}>{MODE_BTN[mode]}</button> : (<>
                 <button className="ghost" onClick={() => setView({ type: 'monitor', exam: e })}>Pantau</button>
                 <button className="ghost" onClick={() => setView({ type: 'results', exam: e })}>Hasil</button>
                 {profile.role !== 'PROKTOR' && <button className="ghost" onClick={() => setView({ type: 'essay', exam: e })}>Nilai jawaban</button>}
                 {profile.role !== 'PROKTOR' && <button className="ghost" onClick={() => setView({ type: 'analysis', exam: e })}>Analisis</button>}
                 {canEdit && <button className="ghost" onClick={() => edit(e)}>Ubah</button>}
                 {canEdit && <button className="ghost danger" onClick={() => remove(e)}>Hapus</button>}
-              </td>
+              </>)}</td>
             </tr>
           ))}
           {!exams.length && <tr><td colSpan={6}>Belum ada ujian.</td></tr>}

@@ -5,7 +5,7 @@ import ResetPasswordButton from './ResetPassword.jsx'
 import CardsDialog from './CardsDialog.jsx'
 
 // Admin: kelola dosen pengampu & mahasiswa. Dosen: lihat kelas yang ditugaskan (hanya baca).
-export default function Classes({ profile }) {
+export default function Classes({ profile, title, hint }) {
   const admin = profile.role === 'ADMIN'
   const [classes, setClasses] = useState([])
   const [sel, setSel] = useState(null)
@@ -42,10 +42,11 @@ export default function Classes({ profile }) {
   const shown = classes.filter(c => `${c.class_name} ${c.course_name} ${c.course_code} ${c.lecturers}`.toLowerCase().includes(q.toLowerCase()))
   return (
     <div>
-      <div className="bar"><h2>{admin ? 'Kelas & Mahasiswa' : 'Kelas Saya'}</h2>
+      <div className="bar"><h2>{title || (admin ? 'Kelas & Mahasiswa' : 'Kelas Saya')}</h2>
         <div className="row"><input placeholder="Cari kelas / mata kuliah / dosen…" value={q} onChange={e => setQ(e.target.value)} style={{ width: 260 }} />
           <button onClick={openForm}>+ Buat Kelas</button></div></div>
       {err && <p className="error">{err}</p>}
+      {hint && <p className="warn" style={{ margin: '0 0 12px' }}>{hint}</p>}
       <div className="scroll"><table>
         <thead><tr><th>Mata Kuliah</th><th>Kelas</th><th>Tahun Akademik</th><th>Dosen Pengampu</th><th>Mahasiswa</th><th /></tr></thead>
         <tbody>

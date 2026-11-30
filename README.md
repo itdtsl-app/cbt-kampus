@@ -65,3 +65,8 @@ Catatan: soal Isian dinilai otomatis dan tidak muncul di tab Esai; soal Esai tam
 ## Tambahan: penilaian manual (skor angka)
 Jalankan `supabase/sql/cbt_kampus_nilai_manual.sql` (setelah `cbt_kampus_tinjau_jawaban.sql`).
 Tab Esai dan Isian: isi skor 0 sampai bobot soal (boleh desimal). Isian: skor berlaku untuk semua jawaban yang sama, atau per peserta lewat Rincian. Tercatat siapa yang menilai.
+
+## Tambahan: dashboard eksekutif & sidebar bergrup
+Jalankan `supabase/sql/cbt_kampus_dashboard.sql` (setelah `cbt_kampus_nilai_manual.sql`).
+Sidebar bergrup (Menu Utama, Data Master, Manajemen Soal, Pelaksanaan & Evaluasi), header dengan nama instansi dan tahun akademik aktif, serta Dashboard Eksekutif untuk Admin, Dosen, dan Proktor (data nyata, cakupan sesuai peran).
+Nama instansi diatur di `src/branding.js` (`institution`).

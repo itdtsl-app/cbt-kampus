@@ -4,6 +4,7 @@
 // Jika berkas belum ada, aplikasi memakai logo huruf dan latar gradasi biru.
 export const BRAND = {
   name: 'CBT DTSL FT UGM',
+  institution: 'Departemen Teknik Sipil dan Lingkungan FT UGM',
   short: 'DTSL',
   tagline: 'Computer Based Test',
   logo: `${import.meta.env.BASE_URL}logo.png`,

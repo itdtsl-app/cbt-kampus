@@ -1,47 +1,42 @@
 import { useEffect, useState } from 'react'
 import { supabase, configMissing } from './supabase'
-import { MENU } from './pages.jsx'
+import { MENU, GROUPS } from './pages.jsx'
+import Sidebar from './Sidebar.jsx'
+import Topbar from './Topbar.jsx'
 import StudentApp from './StudentHome.jsx'
 import { LoginScreen, NewPassword } from './Login.jsx'
-import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
 import ChangePassword from './ChangePassword.jsx'
 import { BRAND } from './branding.js'
 
 const ROLE_LABEL = { ADMIN: 'Administrator', DOSEN: 'Dosen', MAHASISWA: 'Mahasiswa', PROKTOR: 'Proktor' }
-const initials = n => n.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('')
-
 function Shell({ profile }) {
   const items = MENU.filter(m => m.roles.includes(profile.role))
+  const groups = GROUPS.map(g => [g, items.filter(m => m.group === g).sort((x, y) => x.order - y.order)]).filter(([, l]) => l.length)
   const [page, setPage] = useState(items[0].id)
   const [open, setOpen] = useState(false)
   const [pw, setPw] = useState(false)
+  const [refresh, setRefresh] = useState(0)
+  const [term, setTerm] = useState('')
   const current = items.find(m => m.id === page)
   const go = id => { setPage(id); setOpen(false) }
+
+  useEffect(() => {
+    supabase.from('academic_terms').select('year_label, semester').eq('is_active', true).limit(1)
+      .then(({ data }) => { const t = data?.[0]; setTerm(t ? `TP ${t.year_label} - ${t.semester}` : '') })
+  }, [])
+
   return (
     <div className="app">
-      <aside className={`side ${open ? 'open' : ''}`}>
-        <div className="brand"><Logo size={42} /><div><b>{BRAND.short}</b><small>{BRAND.tagline}</small></div></div>
-        <nav>
-          {items.map(m => (
-            <button key={m.id} className={`navbtn ${m.id === page ? 'active' : ''}`} onClick={() => go(m.id)}>
-              <Icon name={m.icon} size={18} /><span>{m.label}</span></button>))}
-        </nav>
-        <div className="usercard">
-          <span className="avatar">{initials(profile.full_name)}</span>
-          <div><b>{profile.full_name}</b><small>{ROLE_LABEL[profile.role]}</small></div>
-          <button className="iconbtn" title="Ubah password" onClick={() => setPw(true)}><Icon name="key" size={18} /></button>
-          <button className="iconbtn" title="Keluar" onClick={() => supabase.auth.signOut()}><Icon name="logout" size={18} /></button>
-        </div>
-      </aside>
+      <Sidebar groups={groups} page={page} onGo={go} profile={profile} roleLabel={ROLE_LABEL[profile.role]}
+        institution={BRAND.institution} term={term} logo={<Logo size={34} />} open={open}
+        onLogout={() => supabase.auth.signOut()} />
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       {pw && <ChangePassword onClose={() => setPw(false)} />}
       <div className="main">
-        <header className="topbar">
-          <button className="iconbtn burger" onClick={() => setOpen(true)}><Icon name="menu" /></button>
-          <h1>{current.label}</h1>
-        </header>
-        <div className="content">{current.el(profile, go)}</div>
+        <Topbar institution={BRAND.institution} term={term} name={profile.full_name}
+          onMenu={() => setOpen(true)} onPassword={() => setPw(true)} onRefresh={() => setRefresh(refresh + 1)} />
+        <div className="content" key={`${page}-${refresh}`}>{current.el(profile, go)}</div>
       </div>
     </div>
   )
