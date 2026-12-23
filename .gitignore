@@ -1,6 +1,10 @@
-node_modules
-dist
+node_modules/
+dist/
 .env
-.env.local
+.env.*
+!.env.example
+config.env
 *.log
 .DS_Store
+supabase/.temp/
+supabase/.branches/

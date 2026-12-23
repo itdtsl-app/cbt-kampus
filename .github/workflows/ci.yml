@@ -1,0 +1,29 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-placeholder
+  migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Periksa nama & urutan migrasi
+        run: |
+          ls supabase/migrations/*.sql | while read f; do
+            b=$(basename "$f"); [[ "$b" =~ ^[0-9]{14}_[a-z0-9_]+\.sql$ ]] || { echo "Nama tidak valid: $b"; exit 1; }
+          done
+          dup=$(ls supabase/migrations | cut -d_ -f1 | sort | uniq -d); [ -z "$dup" ] || { echo "Awalan waktu kembar: $dup"; exit 1; }
+          echo "migrasi OK: $(ls supabase/migrations | wc -l) berkas"

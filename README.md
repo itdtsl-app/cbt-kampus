@@ -1,72 +1,116 @@
-# CBT Kampus – Tahap 5 (penilaian esai, analisis butir soal, gambar soal)
+# CBT Kampus
 
-## Urutan pemasangan
-1. SQL Editor Supabase: jalankan berurutan (yang sudah pernah dijalankan boleh dilewati)
-   `supabase/sql/cbt_kampus_schema.sql` -> `cbt_kampus_tahap4.sql` -> **`cbt_kampus_tahap5.sql`**.
-2. `npm install`, isi `.env`, `npm run dev`.
+Aplikasi ujian berbasis komputer (CBT) untuk kampus: bank soal (boleh bergambar), jadwal ujian, pengamanan ujian (layar penuh, deteksi Developer Tools, satu perangkat per akun, ikatan IP), monitoring, penilaian, laporan, serta berita acara dengan kop surat yang dapat diatur.
 
-## Fitur baru (menu Ujian)
-- **Esai**: dosen/admin menilai jawaban esai (identitas bisa disembunyikan); nilai akhir otomatis diperbarui.
-- **Analisis**: tingkat kesulitan (P), daya beda (D), sebaran pilihan jawaban, rekomendasi; unduh Excel.
-- **Gambar soal**: unggah di editor soal (Supabase Storage, bucket `question-images`).
+**Teknologi:** React + Vite (frontend) · Supabase (Postgres, Auth, Storage, Edge Functions).
+**Dua cara pasang:** Supabase Cloud + GitHub Pages, atau server lokal kampus (self-hosted).
 
-## Tambahan: kelas & dosen
-Jalankan `supabase/sql/cbt_kampus_kelas_dosen.sql` (setelah tahap 4 dan 5).
-- Admin: menu **Kelas & Mahasiswa** (tugaskan dosen, tambah/keluarkan mahasiswa, unduh Excel).
-- Dosen: menu **Kelas Saya** (daftar mahasiswa kelas yang ditugaskan, hanya baca). Dosen hanya bisa memilih kelas yang ditugaskan saat menjadwalkan ujian.
+> Status pengujian: kode dibangun dan diperiksa (build, sintaks SQL, pembacaan template). Pemasangan di proyek Supabase/GitHub dan server nyata **belum diuji oleh penyusun**; workflow GitHub Actions belum pernah dijalankan. Lakukan uji terima (`docs/PANDUAN-CBT-KAMPUS.md`, bagian 26) sebelum ujian resmi.
 
-## Tambahan: dosen membuat kelas & mengimpor mahasiswa
-1. Jalankan `supabase/sql/cbt_kampus_dosen_kelas_impor.sql` (setelah `cbt_kampus_kelas_dosen.sql`).
-2. **Deploy ulang** Edge Function `import-students` (tempel isi `supabase/functions/import-students/index.ts` yang baru, lalu Deploy).
-Dosen: menu Kelas Saya (+ Buat Kelas, Hapus selama belum dipakai ujian), Impor Mahasiswa (wajib pilih kelas yang ia ampu).
+## Struktur repositori
 
-## Tampilan baru: login & dashboard
-- Halaman login bergaya kartu putih di atas foto latar. Logo dan latar: lihat `public/LIHAT-INI-branding.txt`.
-- Teks/nama aplikasi: `src/branding.js`.
-- "Remember Me": dicentang = sesi tersimpan; tidak dicentang = sesi hilang saat browser ditutup.
-- "Forgot your password?": reset lewat email (perlu pengaturan URL di Supabase, lihat penjelasan di chat).
-- Dashboard berbeda untuk Admin, Dosen, Proktor, dan Mahasiswa.
+```
+app/                    Frontend (React + Vite). package.json, src/, public/ (template soal & mahasiswa)
+supabase/
+  config.toml           Konfigurasi Supabase CLI
+  migrations/           16 berkas SQL bertanda waktu (skema, RLS, fungsi, bucket gambar soal)
+  functions/            Edge Functions: create-user, delete-users, import-students, reset-password
+  optional/             SQL opsional (tidak otomatis), mis. kebijakan IP untuk cloud
+.github/workflows/      ci.yml · deploy-pages.yml · deploy-supabase.yml
+install.sh, scripts/    Pemasang & perawatan server lokal (jalur B)
+nginx/, config.env.example
+docs/                   PANDUAN-CBT-KAMPUS.md (instalasi + penggunaan), catatan tahap
+```
 
-## Hosting di GitHub Pages
-Lihat panduan di chat. Ringkas: push ke repo GitHub (branch `main`), isi Secrets
-`VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`, aktifkan Settings > Pages > Source: GitHub Actions.
-Workflow ada di `.github/workflows/deploy.yml`. Jangan pernah meng-commit berkas `.env`.
+---
 
-## Tambahan: daftar pengguna & reset password
-1. Jalankan `supabase/sql/cbt_kampus_daftar_pengguna.sql`.
-2. Pasang Edge Function baru `reset-password` (tempel `supabase/functions/reset-password/index.ts`, nama persis, lalu Deploy).
-3. **Deploy ulang** `import-students` bila belum memakai versi terbaru (dosen dapat mengimpor ke kelas yang diampu).
-Admin: menu Daftar Dosen dan Daftar Mahasiswa (cari, nonaktifkan, reset password). Dosen: tombol Reset password di daftar mahasiswa kelas yang diampu.
+## Jalur A: Supabase Cloud + GitHub Pages
 
-## Tambahan: kartu peserta
-1. Jalankan `supabase/sql/cbt_kampus_kartu_peserta.sql`.
-2. **Deploy ulang** Edge Function `reset-password` (kini mendukung banyak pengguna) dan `import-students` (kini mengembalikan student_id).
-Kartu peserta berisi nama, NIM, username, password, dan jadwal ujian aktif; dicetak dari hasil impor, jendela reset password, atau pilihan mahasiswa di daftar kelas.
+### 1. Buat proyek Supabase
+Buat proyek di supabase.com. Catat: **Project ref** (bagian `xxxx` pada `https://xxxx.supabase.co`), **database password**, serta **URL** dan **anon public key** (Project Settings → API). Buat juga **access token** di Account → Access Tokens.
 
-## Tambahan: tambah dosen & aksi massal
-1. Jalankan `supabase/sql/cbt_kampus_aksi_massal.sql`.
-2. Buat dua Edge Function baru: `create-user` dan `delete-users` (tempel isi file masing-masing, nama persis, lalu Deploy).
-Menu Daftar Dosen: + Tambah Dosen. Daftar Dosen/Mahasiswa: pilih banyak lalu Aksi massal (tambah/pindah/keluarkan kelas, tugaskan dosen, aktif/nonaktif, hapus).
+### 2. Dorong repositori ke GitHub
+```bash
+git init && git add . && git commit -m "CBT Kampus"
+git branch -M main
+git remote add origin https://github.com/USERNAME/NAMA-REPO.git
+git push -u origin main
+```
 
-## Tambahan: ubah password sendiri
-Tombol kunci di kartu pengguna (staf) dan tombol "Ubah password" di header mahasiswa. Tidak perlu SQL atau Edge Function baru.
+### 3. Isi Secrets GitHub (Settings → Secrets and variables → Actions)
+| Secret | Isi |
+|---|---|
+| `SUPABASE_ACCESS_TOKEN` | Access token akun Supabase |
+| `SUPABASE_PROJECT_ID` | Project ref |
+| `SUPABASE_DB_PASSWORD` | Password database proyek |
+| `VITE_SUPABASE_URL` | `https://<ref>.supabase.co` |
+| `VITE_SUPABASE_ANON_KEY` | anon public key (**bukan** `service_role`) |
 
-## Tambahan: ekspor Excel massal & perbaikan penilaian esai
-1. Jalankan `supabase/sql/cbt_kampus_perbaikan_esai.sql` (setelah `cbt_kampus_tahap5.sql`).
-2. Kartu peserta massal: pilih mahasiswa > **Kartu peserta…** (cetak dan/atau unduh Excel).
-3. Ekspor Excel terpilih: tombol **Ekspor Excel** pada daftar dosen/mahasiswa, dan **Unduh Excel (n terpilih)** pada daftar kelas.
-4. Fungsi kirim email (`send-cards`) sudah dihapus; jika sudah terlanjur dipasang di Supabase, hapus lewat menu Edge Functions.
+### 4. Aktifkan GitHub Pages
+Settings → Pages → Source: **GitHub Actions**.
 
-## Tambahan: tinjau & nilai jawaban (esai dan isian)
-Jalankan `supabase/sql/cbt_kampus_tinjau_jawaban.sql` (setelah `cbt_kampus_perbaikan_esai.sql`).
-Menu Ujian > **Nilai jawaban**: tab Esai (nilai satu per satu) dan tab Isian (jawaban yang sama dikelompokkan; terima/tolak sekaligus).
-Catatan: soal Isian dinilai otomatis dan tidak muncul di tab Esai; soal Esai tampil sebagai kotak jawaban banyak baris.
+### 5. Terapkan database & fungsi
+Actions → **Deploy database & Edge Functions ke Supabase** → Run workflow (atau otomatis saat push yang mengubah `supabase/`). Atau manual dari komputer Anda:
+```bash
+npm i -g supabase            # atau: brew install supabase/tap/supabase
+supabase login
+supabase link --project-ref <ref>
+supabase db push
+supabase functions deploy
+```
+Proyek yang **sudah** pernah dijalankan manual lewat SQL Editor: tandai migrasi yang sudah ada agar tidak diulang, mis. `supabase migration repair --status applied 20260101000100 20260101000200 …`, lalu `supabase db push` untuk sisanya.
 
-## Tambahan: penilaian manual (skor angka)
-Jalankan `supabase/sql/cbt_kampus_nilai_manual.sql` (setelah `cbt_kampus_tinjau_jawaban.sql`).
-Tab Esai dan Isian: isi skor 0 sampai bobot soal (boleh desimal). Isian: skor berlaku untuk semua jawaban yang sama, atau per peserta lewat Rincian. Tercatat siapa yang menilai.
+### 6. Pengaturan Dashboard Supabase (tidak dibawa oleh repositori)
+- **Authentication → Sign In / Providers → Email**: matikan *Confirm email* dan pendaftaran bebas (*Allow new users to sign up*).
+- **Authentication → URL Configuration**: *Site URL* = alamat Pages Anda (`https://USERNAME.github.io/NAMA-REPO/`).
+- **Authentication → Rate Limits**: naikkan batas masuk (sign-in) bila tersedia di paket Anda. Pada ujian serentak seluruh mahasiswa tampak berasal dari satu IP kampus, sehingga batas bawaan per IP bisa menolak banyak login.
+- **SMTP kustom** bila memakai tombol "lupa password" lewat email (email bawaan sangat dibatasi). Reset password oleh admin/dosen tidak memerlukannya.
 
-## Tambahan: dashboard eksekutif & sidebar bergrup
-Jalankan `supabase/sql/cbt_kampus_dashboard.sql` (setelah `cbt_kampus_nilai_manual.sql`).
-Sidebar bergrup (Menu Utama, Data Master, Manajemen Soal, Pelaksanaan & Evaluasi), header dengan nama instansi dan tahun akademik aktif, serta Dashboard Eksekutif untuk Admin, Dosen, dan Proktor (data nyata, cakupan sesuai peran).
-Nama instansi diatur di `src/branding.js` (`institution`).
+### 7. Buat akun admin pertama
+Authentication → Users → **Add user** (isi email + password, centang *Auto Confirm User*). Lalu di SQL Editor:
+```sql
+update public.profiles set role = 'ADMIN', is_active = true
+where id = (select id from auth.users where email = 'admin@kampus.ac.id');
+```
+Buka situs Pages, masuk dengan akun itu. Admin kemudian membuat dosen, kelas, dan mahasiswa dari aplikasi.
+
+### 8. Catatan khusus cloud
+- **Kontrol IP & perangkat:** server melihat IP publik kampus (NAT) dan header IP bisa dipalsukan klien. Jalankan `supabase/optional/cloud_ip_policy_warn.sql` agar ujian memakai mode **Hanya catat**. Pembatasan *satu perangkat per akun* tetap bekerja.
+- **Batas paket:** periksa batas penyimpanan, pengguna aktif, dan penjedaan proyek tidak aktif pada paket Supabase Anda sebelum hari ujian.
+- **Performa ujian serentak:** lakukan uji beban kecil sebelum ujian besar.
+
+---
+
+## Jalur B: Server lokal kampus (self-hosted)
+
+Ubuntu Server 24.04, tanpa domain/HTTPS, diakses lewat IP lokal. Lengkapnya di `docs/PANDUAN-CBT-KAMPUS.md` (Bagian A).
+
+```bash
+git clone https://github.com/USERNAME/NAMA-REPO.git ~/cbt-deploy && cd ~/cbt-deploy
+cp config.env.example config.env && nano config.env      # isi IP server, email admin, dll.
+sudo chmod +x install.sh scripts/*.sh
+sudo ./install.sh                                         # 9 tahap, sekali jalan
+```
+Memperbarui: `git pull`, lalu dari folder yang sama `sudo ./scripts/03-sql.sh`, `sudo ./scripts/04-functions.sh`, `sudo ./scripts/05-frontend.sh`, `sudo ./scripts/09-verify.sh`, dan `sudo ./scripts/08-backup.sh` (menyegarkan salinan skrip di `/opt/cbt/kit`). Migrasi yang sudah dijalankan dilewati otomatis. **Jangan meng-commit `config.env`** (sudah ada di `.gitignore`).
+
+## Jalur C: Pengembangan lokal
+
+```bash
+supabase start                       # perlu Docker; menerapkan supabase/migrations
+cd app && cp .env.example .env       # isi URL & anon key dari keluaran `supabase status`
+npm ci && npm run dev
+```
+
+## Menambah migrasi baru
+
+Buat berkas `supabase/migrations/<YYYYMMDDHHMMSS>_nama_singkat.sql` dengan awalan waktu **lebih besar** dari yang ada (huruf kecil, angka, garis bawah). Berkas harus aman diulang (`if not exists`, `create or replace`). CI memeriksa nama dan urutan. Jangan mengubah migrasi yang sudah dipakai; tambahkan berkas baru.
+
+## Keamanan
+
+- Jangan pernah menaruh `service_role` key di frontend, repositori, atau Secrets `VITE_*`. Edge Functions memakainya dari lingkungan Supabase.
+- Jangan meng-commit `.env`, `config.env`, atau berkas kredensial.
+- Aplikasi tidak mengirim kunci jawaban ke browser; seluruh penilaian terjadi di database.
+
+## Lisensi
+
+Belum ditentukan. Tambahkan berkas `LICENSE` sesuai kebijakan kampus sebelum repositori dipublikasikan.
